@@ -24,7 +24,7 @@
   #bar button:hover{background:rgba(255,255,255,.18)}
   #counter{font-family:system-ui,sans-serif;font-size:14px;min-width:72px;text-align:center;opacity:.8}
 </style>
- <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+<script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
@@ -41,10 +41,10 @@
   <button id="fs" aria-label="Schermo intero">⤢</button>
 </div>
 <script>
-const PAGES = ["01.jpg", "02.jpg", "03.jpg", "04.jpg", "05.jpg", "06.jpg", "07.jpg", "08.jpg", "09.jpg", "10.jpg", "11.jpg", "12.jpg", "13.jpg"];
+const PAGES = ["copertina.jpg", "sommario-1.jpg", "sommario-2.jpg", "01.jpg", "02.jpg", "03.jpg", "04.jpg", "05.jpg", "06.jpg", "07.jpg", "08.jpg", "09.jpg", "10.jpg", "11.jpg", "12.jpg", "13.jpg"];
 const book = document.getElementById("book");
 PAGES.forEach((src,i)=>{
-  const d=document.createElement("div"); d.className="page";
+  const d=document.createElement("div"); d.className="page"; if(i===0) d.dataset.density="hard";
   d.innerHTML=`<img src="${src}" alt="Pagina ${i+1}" draggable="false">`;
   book.appendChild(d);
 });
