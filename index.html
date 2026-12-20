@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tra sguardo e parola: Guerricchio – Linzalone</title>
+<meta name="description" content="Milena Ferrandina, testi di Roberto Linzalone · incroci 54, Mario Adda Editore, 2026">
+<script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{background:radial-gradient(ellipse at center,#2e2b27 0%,#171614 75%);color:#eee;
+    font-family:Georgia,"Times New Roman",serif;display:flex;flex-direction:column;
+    align-items:center;overflow:hidden;user-select:none;-webkit-user-select:none}
+  header{padding:14px 16px 4px;text-align:center}
+  header h1{font-weight:normal;font-size:clamp(15px,2.2vw,20px);letter-spacing:.02em}
+  header p{font-size:clamp(11px,1.4vw,13px);opacity:.6;margin-top:3px;font-style:italic}
+  #stage{width:100%;max-width:1200px;flex:1;display:flex;align-items:center;justify-content:center;padding:10px 16px;min-height:0}
+  .page{background:#fff;overflow:hidden}
+  .page img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
+  #bar{display:flex;gap:12px;align-items:center;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
+  #bar button{background:rgba(255,255,255,.08);color:#eee;border:1px solid rgba(255,255,255,.18);
+    border-radius:999px;width:44px;height:44px;font-size:20px;cursor:pointer;line-height:1}
+  #bar button:hover{background:rgba(255,255,255,.18)}
+  #counter{font-family:system-ui,sans-serif;font-size:14px;min-width:72px;text-align:center;opacity:.8}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tra sguardo e parola: Guerricchio – Linzalone</h1>
+  <p>Milena Ferrandina · testi di Roberto Linzalone · «incroci» 54, Mario Adda Editore</p>
+</header>
+<div id="stage"><div id="book"></div></div>
+<div id="bar">
+  <button id="first" aria-label="Prima pagina">«</button>
+  <button id="prev" aria-label="Pagina precedente">‹</button>
+  <span id="counter"></span>
+  <button id="next" aria-label="Pagina successiva">›</button>
+  <button id="fs" aria-label="Schermo intero">⤢</button>
+</div>
+<script>
+const PAGES = ["01.jpg", "02.jpg", "03.jpg", "04.jpg", "05.jpg", "06.jpg", "07.jpg", "08.jpg", "09.jpg", "10.jpg", "11.jpg", "12.jpg", "13.jpg"];
+const book = document.getElementById("book");
+PAGES.forEach((src,i)=>{
+  const d=document.createElement("div"); d.className="page";
+  d.innerHTML=`<img src="${src}" alt="Pagina ${i+1}" draggable="false">`;
+  book.appendChild(d);
+});
+const flip = new St.PageFlip(book,{
+  width:500,height:707,size:"stretch",
+  minWidth:260,maxWidth:900,minHeight:368,maxHeight:1272,
+  maxShadowOpacity:0.45,showCover:true,usePortrait:true,mobileScrollSupport:false
+});
+flip.loadFromHTML(document.querySelectorAll(".page"));
+const counter=document.getElementById("counter"), total=flip.getPageCount();
+const update=()=>counter.textContent=`${flip.getCurrentPageIndex()+1} / ${total}`;
+flip.on("flip",update); flip.on("changeOrientation",update); update();
+document.getElementById("prev").onclick=()=>flip.flipPrev();
+document.getElementById("next").onclick=()=>flip.flipNext();
+document.getElementById("first").onclick=()=>flip.flip(0);
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight")flip.flipNext();
+  if(e.key==="ArrowLeft")flip.flipPrev();
+});
+document.getElementById("fs").onclick=()=>{
+  if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+};
+</script>
+</body>
+</html>
