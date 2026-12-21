@@ -9,7 +9,7 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
-  body{background:radial-gradient(ellipse at center,#2e2b27 0%,#171614 75%);color:#eee;
+  body{background:radial-gradient(ellipse at center,#2e2b27 0%,#171614 75%);background-attachment:fixed;color:#eee;
     font-family:Georgia,"Times New Roman",serif;display:flex;flex-direction:column;
     align-items:center;overflow:hidden;user-select:none;-webkit-user-select:none}
   header{padding:14px 16px 4px;text-align:center}
@@ -18,11 +18,32 @@
   #stage{width:100%;max-width:1200px;flex:1;display:flex;align-items:center;justify-content:center;padding:10px 16px;min-height:0}
   .page{background:#fff;overflow:hidden}
   .page img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
-  #bar{display:flex;gap:12px;align-items:center;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
-  #bar button{background:rgba(255,255,255,.08);color:#eee;border:1px solid rgba(255,255,255,.18);
-    border-radius:999px;width:44px;height:44px;font-size:20px;cursor:pointer;line-height:1}
-  #bar button:hover{background:rgba(255,255,255,.18)}
-  #counter{font-family:system-ui,sans-serif;font-size:14px;min-width:72px;text-align:center;opacity:.8}
+  #bar{display:flex;gap:10px;align-items:center;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
+  .btn{background:rgba(255,255,255,.08);color:#eee;border:1px solid rgba(255,255,255,.18);
+    border-radius:999px;min-width:44px;height:44px;font-size:20px;cursor:pointer;line-height:1;font-family:inherit}
+  .btn:hover{background:rgba(255,255,255,.18)}
+  .btn.read{font-size:15px;padding:0 16px;background:#a4552d;border-color:#a4552d;color:#fff}
+  #counter{font-family:system-ui,sans-serif;font-size:14px;min-width:64px;text-align:center;opacity:.8}
+  #hint{font-family:system-ui,sans-serif;font-size:12px;opacity:.55;padding:0 16px 4px;text-align:center}
+
+  /* telefono in orizzontale: più spazio alle pagine */
+  @media (max-height:500px){
+    header,#hint{display:none}
+    #stage{padding:6px 12px}
+    #bar{padding:4px 12px calc(6px + env(safe-area-inset-bottom))}
+    .btn{height:36px;min-width:36px}
+  }
+
+  /* modalità lettura: pagine una sotto l'altra, zoom nativo del telefono */
+  #reader{display:none;width:100%;max-width:1000px;padding:0 0 40px}
+  #reader .top{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;
+    padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));background:rgba(23,22,20,.92);
+    font-family:system-ui,sans-serif;font-size:13px}
+  #reader img{display:block;width:100%;height:auto;background:#fff;margin:0 0 10px;aspect-ratio:1000/1412}
+  #reader .back{display:block;margin:24px auto 0}
+  body.reading{overflow:auto;display:block;user-select:text;-webkit-user-select:text}
+  body.reading header,body.reading #stage,body.reading #bar,body.reading #hint{display:none}
+  body.reading #reader{display:block;margin:0 auto}
 </style>
 <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -34,40 +55,100 @@
 </header>
 <div id="stage"><div id="book"></div></div>
 <div id="bar">
-  <button id="first" aria-label="Prima pagina">«</button>
-  <button id="prev" aria-label="Pagina precedente">‹</button>
+  <button class="btn" id="prev" aria-label="Pagina precedente">‹</button>
   <span id="counter"></span>
-  <button id="next" aria-label="Pagina successiva">›</button>
-  <button id="fs" aria-label="Schermo intero">⤢</button>
+  <button class="btn" id="next" aria-label="Pagina successiva">›</button>
+  <button class="btn read" id="open" aria-label="Leggi e ingrandisci">🔍 Leggi</button>
+  <button class="btn" id="fs" aria-label="Schermo intero">⤢</button>
 </div>
+<div id="hint">Per ingrandire il testo tocca «Leggi»</div>
+
+<div id="reader" aria-label="Modalità lettura">
+  <div class="top">
+    <button class="btn" id="close" style="font-size:14px;padding:0 14px">‹ Sfoglia</button>
+    <span>Allarga con due dita per ingrandire</span>
+  </div>
+  <div id="list"></div>
+  <button class="btn back" id="close2" style="font-size:14px;padding:0 18px">‹ Torna allo sfogliabile</button>
+</div>
+
 <script>
 const PAGES = ["copertina.jpg", "sommario-1.jpg", "sommario-2.jpg", "01.jpg", "02.jpg", "03.jpg", "04.jpg", "05.jpg", "06.jpg", "07.jpg", "08.jpg", "09.jpg", "10.jpg", "11.jpg", "12.jpg", "13.jpg"];
-const book = document.getElementById("book");
-PAGES.forEach((src,i)=>{
-  const d=document.createElement("div"); d.className="page"; if(i===0) d.dataset.density="hard";
-  d.innerHTML=`<img src="${src}" alt="Pagina ${i+1}" draggable="false">`;
-  book.appendChild(d);
-});
-const flip = new St.PageFlip(book,{
-  width:500,height:707,size:"stretch",
-  minWidth:260,maxWidth:900,minHeight:368,maxHeight:1272,
-  maxShadowOpacity:0.45,showCover:true,usePortrait:true,mobileScrollSupport:false
-});
-flip.loadFromHTML(document.querySelectorAll(".page"));
-const counter=document.getElementById("counter"), total=flip.getPageCount();
-const update=()=>counter.textContent=`${flip.getCurrentPageIndex()+1} / ${total}`;
-flip.on("flip",update); flip.on("changeOrientation",update); update();
-document.getElementById("prev").onclick=()=>flip.flipPrev();
-document.getElementById("next").onclick=()=>flip.flipNext();
-document.getElementById("first").onclick=()=>flip.flip(0);
+const stage=document.getElementById("stage");
+const counter=document.getElementById("counter");
+const RATIO=1412/1000;
+let flip=null, current=0, lastKey="";
+function update(){ if(flip) counter.textContent=`${flip.getCurrentPageIndex()+1} / ${PAGES.length}`; }
+function build(){
+  const cs=getComputedStyle(stage);
+  const aw=stage.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+  const ah=stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+  if(aw<50||ah<50) return;
+  const spread=aw>ah;                       // schermo largo: due pagine affiancate
+  const pw=Math.floor(Math.min(spread?aw/2:aw, ah/RATIO)), ph=Math.floor(pw*RATIO);
+  const key=spread+":"+pw;
+  if(key===lastKey) return; lastKey=key;
+  if(flip){ current=flip.getCurrentPageIndex(); try{flip.destroy();}catch(e){} }
+  stage.innerHTML="";
+  const book=document.createElement("div"); book.id="book";
+  book.style.width=(spread?2*pw:pw)+"px"; book.style.height=ph+"px";
+  stage.appendChild(book);
+  PAGES.forEach((src,i)=>{
+    const d=document.createElement("div"); d.className="page"; if(i===0) d.dataset.density="hard";
+    d.innerHTML=`<img src="${src}" alt="Pagina ${i+1}" draggable="false">`;
+    book.appendChild(d);
+  });
+  flip=new St.PageFlip(book,{width:pw,height:ph,size:"fixed",startPage:current,
+    maxShadowOpacity:0.45,showCover:true,usePortrait:true,mobileScrollSupport:false});
+  flip.loadFromHTML(book.querySelectorAll(".page"));
+  flip.on("flip",update); update();
+}
+let rt; window.addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(!document.body.classList.contains("reading")) build(); },150); });
+build();
+document.getElementById("prev").onclick=()=>flip&&flip.flipPrev();
+document.getElementById("next").onclick=()=>flip&&flip.flipNext();
 document.addEventListener("keydown",e=>{
+  if(document.body.classList.contains("reading")) return;
   if(e.key==="ArrowRight")flip.flipNext();
   if(e.key==="ArrowLeft")flip.flipPrev();
 });
-document.getElementById("fs").onclick=()=>{
+const fsBtn=document.getElementById("fs");
+if(!document.fullscreenEnabled) fsBtn.style.display="none";   // iPhone non lo supporta
+fsBtn.onclick=()=>{
   if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
   else document.exitFullscreen?.();
 };
+
+/* ---------- modalità lettura ---------- */
+const list=document.getElementById("list");
+const imgs=PAGES.map((src,i)=>{
+  const im=document.createElement("img");
+  im.alt=`Pagina ${i+1}`; im.loading="lazy"; im.decoding="async";
+  im.dataset.src="hd/"+src; im.dataset.i=i;
+  list.appendChild(im); return im;
+});
+let readPos=0;
+const io=new IntersectionObserver(es=>{
+  es.forEach(e=>{ if(e.isIntersecting && e.intersectionRatio>0.3) readPos=+e.target.dataset.i; });
+},{threshold:[0.3]});
+imgs.forEach(im=>io.observe(im));
+
+function openReader(){
+  imgs.forEach(im=>{ if(!im.src) im.src=im.dataset.src; });
+  const i=flip?flip.getCurrentPageIndex():0;
+  document.body.classList.add("reading");
+  requestAnimationFrame(()=>{ imgs[i].scrollIntoView({block:"start"}); window.scrollBy(0,-60); });
+  window.va && window.va("event",{name:"lettura"});
+}
+function closeReader(){
+  document.body.classList.remove("reading");
+  window.scrollTo(0,0);
+  current=readPos; lastKey="";
+  requestAnimationFrame(()=>build());
+}
+document.getElementById("open").onclick=openReader;
+document.getElementById("close").onclick=closeReader;
+document.getElementById("close2").onclick=closeReader;
 </script>
 </body>
 </html>
