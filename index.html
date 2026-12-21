@@ -9,6 +9,7 @@
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
+  @supports (height:100svh){html,body{height:100svh}}  /* altezza stabile: ignora la barra di Safari che appare e scompare */
   body{background:radial-gradient(ellipse at center,#2e2b27 0%,#171614 75%);background-attachment:fixed;color:#eee;
     font-family:Georgia,"Times New Roman",serif;display:flex;flex-direction:column;
     align-items:center;overflow:hidden;user-select:none;-webkit-user-select:none}
@@ -21,8 +22,12 @@
   #bar{display:flex;gap:10px;align-items:center;padding:8px 16px calc(14px + env(safe-area-inset-bottom))}
   .btn{background:rgba(255,255,255,.08);color:#eee;border:1px solid rgba(255,255,255,.18);
     border-radius:999px;min-width:44px;height:44px;font-size:20px;cursor:pointer;line-height:1;font-family:inherit}
+  .btn{display:inline-flex;align-items:center;justify-content:center}
   .btn:hover{background:rgba(255,255,255,.18)}
-  .btn.read{font-size:15px;padding:0 16px;background:#a4552d;border-color:#a4552d;color:#fff}
+  .btn.read{display:inline-flex;align-items:center;gap:7px;padding:0 16px 0 14px;font-family:system-ui,-apple-system,sans-serif;
+    font-size:14px;font-weight:500;letter-spacing:.01em;background:#4a4743;border-color:#5a5752;color:#f2efe9}
+  .btn.read:hover{background:#57534e}
+  .btn.read svg{width:17px;height:17px;flex:none}
   #counter{font-family:system-ui,sans-serif;font-size:14px;min-width:64px;text-align:center;opacity:.8}
   #hint{font-family:system-ui,sans-serif;font-size:12px;opacity:.55;padding:0 16px 4px;text-align:center}
 
@@ -55,10 +60,10 @@
 </header>
 <div id="stage"><div id="book"></div></div>
 <div id="bar">
-  <button class="btn" id="prev" aria-label="Pagina precedente">‹</button>
+  <button class="btn" id="prev" aria-label="Pagina precedente"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
   <span id="counter"></span>
-  <button class="btn" id="next" aria-label="Pagina successiva">›</button>
-  <button class="btn read" id="open" aria-label="Leggi e ingrandisci">🔍 Leggi</button>
+  <button class="btn" id="next" aria-label="Pagina successiva"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="btn read" id="open" aria-label="Leggi e ingrandisci"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20"/></svg>Leggi</button>
   <button class="btn" id="fs" aria-label="Schermo intero">⤢</button>
 </div>
 <div id="hint">Per ingrandire il testo tocca «Leggi»</div>
@@ -86,7 +91,7 @@ function build(){
   if(aw<50||ah<50) return;
   const spread=aw>ah;                       // schermo largo: due pagine affiancate
   const pw=Math.floor(Math.min(spread?aw/2:aw, ah/RATIO)), ph=Math.floor(pw*RATIO);
-  const key=spread+":"+pw;
+  const key=spread+":"+Math.round(aw);     // si ricostruisce solo se cambia orientamento o larghezza
   if(key===lastKey) return; lastKey=key;
   if(flip){ current=flip.getCurrentPageIndex(); try{flip.destroy();}catch(e){} }
   stage.innerHTML="";
